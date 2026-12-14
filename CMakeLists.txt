@@ -39,6 +39,17 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 set_target_properties(${PROJECT_NAME} PROPERTIES PREFIX "")
 
+option(STREAMKEYSWITCH_TESTS "Build unit tests" OFF)
+if(STREAMKEYSWITCH_TESTS)
+  enable_testing()
+  find_package(Qt6 REQUIRED COMPONENTS Test)
+  add_executable(test-providers tests/test-providers.cpp src/providers.cpp)
+  target_include_directories(test-providers PRIVATE src)
+  target_compile_definitions(test-providers PRIVATE PLUGIN_VERSION="${PROJECT_VERSION}")
+  target_link_libraries(test-providers PRIVATE OBS::libobs Qt6::Core Qt6::Network Qt6::Test)
+  add_test(NAME providers COMMAND test-providers)
+endif()
+
 if(MSVC)
   target_compile_options(${PROJECT_NAME} PRIVATE /W4)
 else()
