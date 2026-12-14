@@ -1,0 +1,110 @@
+# Stream Key Switcher for OBS Studio
+
+An OBS Studio plugin that switches OBS's streaming destination (service, server and
+stream key) to one picked from a list. The list comes from a **provider**:
+
+| Provider | Where the keys come from |
+| --- | --- |
+| **Manual list** | Entered in the plugin's settings dialog. |
+| **JSON file** | A local `.json` file, re-read on every refresh. Handy for files written by a script or a password manager. |
+| **HTTP(S) endpoint** | `GET` from a URL that returns JSON, with an optional auth header such as `Authorization: Bearer <token>`. Use this for a backend or a restream service that hands out keys. |
+
+## Features
+
+- **Dock** (*Docks → Stream Key Switcher*) showing the active destination, a dropdown of
+  available keys (masked as `••••abcd`), and **Apply**, **Refresh** and **Settings…** buttons.
+- **Hotkeys** (*Settings → Hotkeys*): next key, previous key, refresh, and "switch to key #1–#10".
+- **Switching while live**: you can choose to
+  - *ask* whether to restart the stream,
+  - *restart automatically* (stop → switch → start again), or
+  - *block* the switch.
+- Built-in OBS services (Twitch, YouTube, …) via `rtmp_common` and any custom RTMP/RTMPS
+  server via `rtmp_custom`, including optional username and password authentication.
+- The switch is saved to the current profile's `service.json`, the same as changing it in
+  *Settings → Stream*.
+- The last fetched list is cached, so the dock is populated even before the first refresh finishes.
+
+## Provider JSON format
+
+The JSON file and the HTTP endpoint use the same format: an array of entries, or an object
+with a `keys` array (`entries` and `destinations` also work).
+
+```json
+{
+  "keys": [
+    { "id": "twitch-main", "name": "Twitch (main)", "service": "Twitch", "server": "auto", "key": "live_..." },
+    { "name": "YouTube", "service": "YouTube - RTMPS", "key": "xxxx-xxxx-xxxx-xxxx" },
+    { "name": "Backup", "server": "rtmp://backup.example.com/live", "key": "abc123" }
+  ]
+}
+```
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `key` | yes | The stream key. Aliases: `stream_key`, `streamKey`. |
+| `name` | no | Display name. Alias: `label`. Defaults to `Key N`. |
+| `service` | no | The name of a built-in OBS service, exactly as shown in *Settings → Stream* (e.g. `Twitch`, `YouTube - RTMPS`). Omit it or use `Custom` for a custom server. |
+| `server` | custom: yes | For custom servers, the full `rtmp://` or `rtmps://` URL. For built-in services, the server entry; it defaults to `auto`. Aliases: `url`, `rtmp_url`. |
+| `id` | no | A stable identifier. Defaults to `name`. Duplicate ids get a `#2`, `#3`… suffix. |
+| `use_auth`, `username`, `password` | no | RTMP authentication for custom servers. |
+
+Entries without a key, and custom entries without a server, are skipped. See
+[`examples/stream-keys.json`](examples/stream-keys.json).
+
+For the HTTP provider, the auth header is only sent to the configured host. Redirects
+to other origins are not followed. `http://` URLs work but trigger a warning, because
+keys would travel unencrypted. Use `https://`.
+
+## Building
+
+You need OBS Studio 30 or newer (headers and `obs-frontend-api`), Qt 6 (Core, Widgets,
+Network), CMake 3.16 or newer, and a C++17 compiler.
+
+### Linux (Ubuntu 24.04 example)
+
+```sh
+sudo apt install libobs-dev qt6-base-dev cmake ninja-build g++
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+cmake --build build
+cmake --install build --prefix ~/.config/obs-studio/plugins
+```
+
+This creates `~/.config/obs-studio/plugins/streamkeyswitch/{bin/64bit,data}`, which OBS
+loads at startup. For the Flatpak OBS, use `~/.var/app/com.obsproject.Studio/config/obs-studio/plugins` instead.
+
+### Windows
+
+Build OBS Studio from source, or use the prebuilt deps from
+[obs-studio](https://github.com/obsproject/obs-studio), so that `libobs` and
+`obs-frontend-api` CMake packages and Qt 6 are available. Then:
+
+```bat
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 ^
+  -DCMAKE_PREFIX_PATH="C:/path/to/obs-install;C:/path/to/obs-deps/qt6"
+cmake --build build --config RelWithDebInfo
+cmake --install build --config RelWithDebInfo --prefix "C:/ProgramData/obs-studio/plugins"
+```
+
+### macOS
+
+The sources are portable. Packaging as a `.plugin` bundle isn't set up yet; the
+[obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate) CMake helpers can
+wrap it.
+
+## Usage
+
+1. Start OBS and enable *Docks → Stream Key Switcher*.
+2. Click **Settings…**, choose a provider, and fill in the keys, the file path, or the URL and token.
+3. Click **OK**. The list refreshes.
+4. Pick a destination and click **Apply**, or bind hotkeys in *Settings → Hotkeys*.
+
+## Where data is stored
+
+Plugin settings, the cached key list and hotkey bindings are kept in OBS's plugin config
+folder, e.g. `~/.config/obs-studio/plugin_config/streamkeyswitch/config.json`. Like OBS's
+own `service.json`, this file stores stream keys and the HTTP auth header **in plain
+text**, so protect it accordingly.
+
+## License
+
+GPL-2.0-or-later, the same as OBS Studio.

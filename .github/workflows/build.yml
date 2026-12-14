@@ -1,0 +1,27 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libobs-dev qt6-base-dev ninja-build
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      - name: Build
+        run: cmake --build build
+      - name: Package
+        run: |
+          cmake --install build --prefix dist
+          tar -C dist -czf streamkeyswitch-linux-x86_64.tar.gz streamkeyswitch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: streamkeyswitch-linux-x86_64
+          path: streamkeyswitch-linux-x86_64.tar.gz

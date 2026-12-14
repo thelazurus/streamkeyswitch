@@ -1,0 +1,24 @@
+{
+  "keys": [
+    {
+      "id": "twitch-main",
+      "name": "Twitch (main channel)",
+      "service": "Twitch",
+      "server": "auto",
+      "key": "live_000000000_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "service": "YouTube - RTMPS",
+      "key": "xxxx-xxxx-xxxx-xxxx-xxxx"
+    },
+    {
+      "id": "restream-backup",
+      "name": "Backup RTMP server",
+      "server": "rtmp://backup.example.com/live",
+      "key": "backup-stream-key",
+      "use_auth": false
+    }
+  ]
+}
