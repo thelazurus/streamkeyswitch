@@ -74,8 +74,9 @@ Download the package for your platform from the
 | macOS | Run the `.pkg` installer. |
 | Ubuntu / Debian | `sudo apt install ./streamkeyswitch-*.deb` |
 
-The release packages need OBS Studio 31.1 or newer, because they're built against that
-version. Building from source works with OBS 30 or newer.
+The Windows and macOS packages need OBS Studio 31.1 or newer, because they're built against
+that version. The Ubuntu package is built against the current OBS from the official
+`ppa:obsproject/obs-studio` PPA. Building from source works with OBS 30 or newer.
 
 ## Building
 
