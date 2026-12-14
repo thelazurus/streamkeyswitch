@@ -31,6 +31,11 @@ QString describe(const StreamKeyEntry &e)
 
 SwitcherDock::SwitcherDock(QWidget *parent) : QWidget(parent)
 {
+	// OBS themes colour dock contents via "OBSDock > QWidget { background: ... }".
+	// Qt only applies stylesheet backgrounds to QWidget subclasses that opt in,
+	// so without this the dock shows the darker window colour.
+	setAttribute(Qt::WA_StyledBackground, true);
+
 	auto *layout = new QVBoxLayout(this);
 
 	activeLabel = new QLabel(this);
