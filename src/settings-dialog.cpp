@@ -1,5 +1,6 @@
 #include "settings-dialog.hpp"
 #include "providers.hpp"
+#include "services.hpp"
 
 #include <obs-module.h>
 
@@ -30,26 +31,6 @@ QString T(const char *key)
 
 enum Column { ColName, ColService, ColServer, ColKey, ColCount };
 
-// Names of the built-in services OBS knows about (rtmp_common "service" list).
-QStringList knownServices()
-{
-	QStringList names;
-	obs_properties_t *props = obs_get_service_properties("rtmp_common");
-	if (!props)
-		return names;
-	obs_property_t *list = obs_properties_get(props, "service");
-	if (list) {
-		size_t count = obs_property_list_item_count(list);
-		for (size_t i = 0; i < count; i++) {
-			const char *name = obs_property_list_item_string(list, i);
-			if (name && *name)
-				names << QString::fromUtf8(name);
-		}
-	}
-	obs_properties_destroy(props);
-	return names;
-}
-
 QString cellText(const QTableWidget *table, int row, int col)
 {
 	const QTableWidgetItem *item = table->item(row, col);
@@ -64,8 +45,7 @@ SettingsDialog::SettingsDialog(const PluginSettings &settings, QWidget *parent)
 	setWindowTitle(T("Settings.Title"));
 	resize(760, 480);
 
-	serviceNames = knownServices();
-	serviceNames.removeAll("Custom");
+	serviceNames = knownServiceNames();
 	serviceNames.prepend("Custom");
 
 	auto *layout = new QVBoxLayout(this);
@@ -302,6 +282,12 @@ void SettingsDialog::accept()
 			const auto &e = s.manualEntries[i];
 			if (e.name.empty() || e.key.empty() || (e.isCustom() && e.server.empty())) {
 				QMessageBox::warning(this, windowTitle(), T("Manual.Invalid").arg(i + 1));
+				table->setCurrentCell((int)i, ColName);
+				return;
+			}
+			if (!isKnownService(QString::fromStdString(e.service))) {
+				QMessageBox::warning(this, windowTitle(),
+						     T("Manual.UnknownService").arg(i + 1).arg(QString::fromStdString(e.service)));
 				table->setCurrentCell((int)i, ColName);
 				return;
 			}

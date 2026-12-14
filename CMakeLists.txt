@@ -17,6 +17,8 @@ add_library(${PROJECT_NAME} MODULE
   src/stream-key-entry.hpp
   src/providers.cpp
   src/providers.hpp
+  src/services.cpp
+  src/services.hpp
   src/switcher.cpp
   src/switcher.hpp
   src/switcher-dock.cpp

@@ -1,5 +1,6 @@
 #include "switcher.hpp"
 #include "plugin-state.hpp"
+#include "services.hpp"
 
 #include <obs-module.h>
 #include <obs.hpp>
@@ -31,6 +32,10 @@ Switcher &Switcher::get()
 bool Switcher::applyNow(const StreamKeyEntry &entry, QString &error)
 {
 	const bool custom = entry.isCustom();
+	if (!custom && !isKnownService(QString::fromStdString(entry.service))) {
+		error = T("Error.UnknownService").arg(QString::fromStdString(entry.service));
+		return false;
+	}
 	const char *type = custom ? "rtmp_custom" : "rtmp_common";
 
 	OBSDataAutoRelease settings = obs_data_create();
