@@ -1,5 +1,19 @@
 # Stream Key Switcher for OBS Studio
 
+> [!WARNING]
+> **Vibe-coding disclosure:** this plugin was written almost entirely by an AI coding
+> assistant (Claude), working from my prompts and feedback. It has automated tests and
+> was tested in a real OBS instance on Linux, but the code hasn't had a careful
+> line-by-line human review. It also hasn't been run on Windows or macOS yet; CI only
+> builds it there. It handles your stream keys, so read the code before trusting it
+> with yours. The plugin is small.
+
+> [!NOTE]
+> **This is a personal project.** I built it for one specific need of mine: switching
+> OBS between stream keys from the provider I use. I'm sharing it as-is in case it's
+> useful to someone else. Support is best effort, and feature requests may not get
+> picked up. Forks are welcome. It comes with no warranty; see the [license](LICENSE).
+
 An OBS Studio plugin that switches OBS's streaming destination (service, server and
 stream key) to one picked from a list. The list comes from a **provider**:
 
