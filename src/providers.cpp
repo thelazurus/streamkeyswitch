@@ -172,8 +172,6 @@ bool parseProviderJson(const QByteArray &json, StreamKeyList &out, QString &erro
 
 		StreamKeyEntry e;
 		QString key = firstString(o, {"key", "stream_key", "streamKey"});
-		if (key.isEmpty())
-			continue; // an entry without a key is useless
 
 		QString name = firstString(o, {"name", "label", "title"});
 		if (name.isEmpty())
@@ -199,6 +197,8 @@ bool parseProviderJson(const QByteArray &json, StreamKeyList &out, QString &erro
 
 		if (e.isCustom() && e.server.empty())
 			continue; // custom destinations need a server URL
+		if (e.key.empty() && !e.keyOptional())
+			continue; // an entry without a key is useless (except SRT/RIST)
 
 		out.push_back(std::move(e));
 	}

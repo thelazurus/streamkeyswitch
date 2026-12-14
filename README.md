@@ -49,7 +49,14 @@ with a `keys` array (`entries` and `destinations` also work).
 | `id` | no | A stable identifier. Defaults to `name`. Duplicate ids get a `#2`, `#3`… suffix. |
 | `use_auth`, `username`, `password` | no | RTMP authentication for custom servers. |
 
-Entries without a key, and custom entries without a server, are skipped. See
+Entries without a key, and custom entries without a server, are skipped. The exception
+is `srt://` and `rist://` servers, where the key is optional.
+
+**SRT/RIST:** for an `srt://` server, OBS sends the key as the SRT **stream ID**. The
+encryption passphrase goes in `password` (with `"use_auth": true`) or in the URL as
+`?passphrase=…`. For `rist://`, use `username` and `password`. Example:
+`{ "name": "SRT", "server": "srt://ingest.example.com:9000", "use_auth": true, "password": "my-passphrase" }`.
+WHIP destinations aren't supported. See
 [`examples/stream-keys.json`](examples/stream-keys.json).
 
 For the HTTP provider, the auth header is only sent to the configured host. Redirects

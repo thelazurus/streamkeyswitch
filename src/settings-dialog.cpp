@@ -280,7 +280,7 @@ void SettingsDialog::accept()
 	if (s.provider == ProviderType::Manual) {
 		for (size_t i = 0; i < s.manualEntries.size(); i++) {
 			const auto &e = s.manualEntries[i];
-			if (e.name.empty() || e.key.empty() || (e.isCustom() && e.server.empty())) {
+			if (e.name.empty() || (e.key.empty() && !e.keyOptional()) || (e.isCustom() && e.server.empty())) {
 				QMessageBox::warning(this, windowTitle(), T("Manual.Invalid").arg(i + 1));
 				table->setCurrentCell((int)i, ColName);
 				return;

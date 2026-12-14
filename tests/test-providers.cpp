@@ -237,6 +237,23 @@ private slots:
 		QCOMPARE(out[0].name, std::string("ok"));
 	}
 
+	void srtAndRistKeyOptional()
+	{
+		const QByteArray json = J("["
+					  "{'name':'srt','server':'srt://h:9000?streamid=x'},"
+					  "{'name':'rist','server':'rist://h:8000','key':''},"
+					  "{'name':'rtmp no key','server':'rtmp://h/live'},"
+					  "{'name':'twitch no key','service':'Twitch'}"
+					  "]");
+		StreamKeyList out;
+		QString err;
+		QVERIFY(parseProviderJson(json, out, err));
+		QCOMPARE(out.size(), size_t(2));
+		QCOMPARE(out[0].name, std::string("srt"));
+		QVERIFY(out[0].key.empty());
+		QCOMPARE(out[1].name, std::string("rist"));
+	}
+
 	void defaultNamesAndUniqueIds()
 	{
 		const QByteArray json = J("[\n"
