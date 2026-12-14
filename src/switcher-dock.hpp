@@ -9,6 +9,7 @@
 class QComboBox;
 class QLabel;
 class QPushButton;
+class QToolButton;
 
 // Dock panel: pick a stream key from the provider and apply it.
 class SwitcherDock : public QWidget {
@@ -24,8 +25,15 @@ public slots:
 	void applyRelative(int delta);
 	void openSettings();
 	void updateActive();
+	void updateLiveState();
+
+protected:
+	void showEvent(QShowEvent *event) override;
+	void changeEvent(QEvent *event) override;
 
 private:
+	QToolButton *makeIconButton(const char *themeId, const char *themeClass, const QString &text);
+	void applyIconFallbacks();
 	void rebuildList();
 	void setStatus(const QString &message, bool isError);
 
@@ -33,7 +41,8 @@ private:
 	QLabel *activeLabel;
 	QLabel *statusLabel;
 	QPushButton *applyButton;
-	QPushButton *refreshButton;
+	QToolButton *refreshButton;
+	QToolButton *settingsButton;
 
 	std::unique_ptr<KeyProvider> provider;
 	bool fetching = false;

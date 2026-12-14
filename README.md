@@ -12,12 +12,13 @@ stream key) to one picked from a list. The list comes from a **provider**:
 ## Features
 
 - **Dock** (*Docks → Stream Key Switcher*) showing the active destination, a dropdown of
-  available keys (masked as `••••abcd`), and **Apply**, **Refresh** and **Settings…** buttons.
+  available keys (masked as `••••abcd`), an **Apply** button, and refresh and settings
+  buttons. It uses the OBS theme's own icons and shrinks to about 180 px wide, so it fits
+  alongside the built-in docks.
 - **Hotkeys** (*Settings → Hotkeys*): next key, previous key, refresh, and "switch to key #1–#10".
-- **Switching while live**: you can choose to
-  - *ask* whether to restart the stream,
-  - *restart automatically* (stop → switch → start again), or
-  - *block* the switch.
+- **Never changes the key of a live stream.** While a stream is starting, live or stopping,
+  the dock's dropdown and Apply are disabled and switching hotkeys are refused. Stop the
+  stream first, then switch.
 - Built-in OBS services (Twitch, YouTube, …) via `rtmp_common` and any custom RTMP/RTMPS
   server via `rtmp_custom`, including optional username and password authentication.
 - The switch is saved to the current profile's `service.json`, the same as changing it in
@@ -93,10 +94,10 @@ wrap it.
 
 ## Usage
 
-1. Start OBS and enable *Docks → Stream Key Switcher*.
-2. Click **Settings…**, choose a provider, and fill in the keys, the file path, or the URL and token.
+1. Start OBS, enable *Docks → Stream Key Switcher*, and drag it to where you want it docked.
+2. Click the gear button, choose a provider, and fill in the keys, the file path, or the URL and token.
 3. Click **OK**. The list refreshes.
-4. Pick a destination and click **Apply**, or bind hotkeys in *Settings → Hotkeys*.
+4. Pick a destination and click **Apply** (while not streaming), or bind hotkeys in *Settings → Hotkeys*.
 
 ## Where data is stored
 

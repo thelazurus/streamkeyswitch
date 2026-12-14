@@ -89,12 +89,6 @@ SettingsDialog::SettingsDialog(const PluginSettings &settings, QWidget *parent)
 	pages->setCurrentIndex(static_cast<int>(settings.provider));
 
 	auto *general = new QFormLayout();
-	liveBehavior = new QComboBox(this);
-	liveBehavior->addItem(T("Live.Ask"));
-	liveBehavior->addItem(T("Live.Restart"));
-	liveBehavior->addItem(T("Live.Block"));
-	liveBehavior->setCurrentIndex(static_cast<int>(settings.liveBehavior));
-	general->addRow(T("Settings.LiveBehavior"), liveBehavior);
 
 	confirmSwitch = new QCheckBox(T("Settings.ConfirmSwitch"), this);
 	confirmSwitch->setChecked(settings.confirmSwitch);
@@ -296,7 +290,6 @@ PluginSettings SettingsDialog::settings() const
 	s.httpTimeoutSec = httpTimeout->value();
 	s.refreshOnStartup = refreshOnStartup->isChecked();
 	s.confirmSwitch = confirmSwitch->isChecked();
-	s.liveBehavior = static_cast<LiveBehavior>(liveBehavior->currentIndex());
 	return s;
 }
 

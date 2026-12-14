@@ -45,5 +45,4 @@ private:
 
 	QCheckBox *refreshOnStartup;
 	QCheckBox *confirmSwitch;
-	QComboBox *liveBehavior;
 };

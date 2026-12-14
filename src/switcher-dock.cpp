@@ -9,6 +9,8 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QToolButton>
+#include <QEvent>
 #include <QVBoxLayout>
 
 namespace {
@@ -37,16 +39,20 @@ SwitcherDock::SwitcherDock(QWidget *parent) : QWidget(parent)
 	layout->addWidget(activeLabel);
 
 	combo = new QComboBox(this);
+	// Keep the minimum width small so the dock can be squeezed like OBS's
+	// built-in docks; long entries are elided by the combo box.
 	combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-	combo->setMinimumContentsLength(12);
+	combo->setMinimumContentsLength(4);
+	combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 	combo->setPlaceholderText(T("Dock.NoKeys"));
 	layout->addWidget(combo);
 
 	auto *buttons = new QHBoxLayout();
 	applyButton = new QPushButton(T("Dock.Apply"), this);
-	refreshButton = new QPushButton(T("Dock.Refresh"), this);
-	auto *settingsButton = new QPushButton(T("Dock.Settings"), this);
-	buttons->addWidget(applyButton);
+	applyButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+	refreshButton = makeIconButton("refreshIconSmall", "icon-refresh", T("Dock.Refresh"));
+	settingsButton = makeIconButton("configIconSmall", "icon-gear", T("Dock.Settings"));
+	buttons->addWidget(applyButton, 1);
 	buttons->addWidget(refreshButton);
 	buttons->addWidget(settingsButton);
 	layout->addLayout(buttons);
@@ -57,15 +63,53 @@ SwitcherDock::SwitcherDock(QWidget *parent) : QWidget(parent)
 	layout->addStretch();
 
 	connect(applyButton, &QPushButton::clicked, this, &SwitcherDock::applySelected);
-	connect(refreshButton, &QPushButton::clicked, this, &SwitcherDock::refresh);
-	connect(settingsButton, &QPushButton::clicked, this, &SwitcherDock::openSettings);
+	connect(refreshButton, &QToolButton::clicked, this, &SwitcherDock::refresh);
+	connect(settingsButton, &QToolButton::clicked, this, &SwitcherDock::openSettings);
 
 	auto &switcher = Switcher::get();
 	connect(&switcher, &Switcher::statusMessage, this, &SwitcherDock::setStatus);
 	connect(&switcher, &Switcher::activeEntryChanged, this, &SwitcherDock::updateActive);
+	connect(&switcher, &Switcher::liveStateChanged, this, &SwitcherDock::updateLiveState);
 
 	provider = createProvider(PluginState::get().settings, this);
 	rebuildList();
+}
+
+QToolButton *SwitcherDock::makeIconButton(const char *themeId, const char *themeClass, const QString &text)
+{
+	// Compact tool buttons, like the icon buttons in OBS's built-in docks.
+	auto *button = new QToolButton(this);
+	// OBS 30 themes style icons by "themeID"; OBS 31+ themes use "class".
+	button->setProperty("themeID", themeId);
+	button->setProperty("class", themeClass);
+	button->setToolTip(text);
+	button->setAccessibleName(text);
+	button->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+	return button;
+}
+
+void SwitcherDock::applyIconFallbacks()
+{
+	// If the current theme provides no icon, show the text instead so the
+	// button is never blank.
+	for (QToolButton *button : {refreshButton, settingsButton}) {
+		button->ensurePolished();
+		button->setText(button->toolTip());
+		button->setToolButtonStyle(button->icon().isNull() ? Qt::ToolButtonTextOnly : Qt::ToolButtonIconOnly);
+	}
+}
+
+void SwitcherDock::showEvent(QShowEvent *event)
+{
+	QWidget::showEvent(event);
+	applyIconFallbacks();
+}
+
+void SwitcherDock::changeEvent(QEvent *event)
+{
+	QWidget::changeEvent(event);
+	if (event->type() == QEvent::StyleChange && isVisible())
+		applyIconFallbacks();
 }
 
 void SwitcherDock::rebuildList()
@@ -77,16 +121,27 @@ void SwitcherDock::rebuildList()
 	for (const auto &e : state.entries)
 		combo->addItem(describe(e), QString::fromStdString(e.id));
 
-	int idx = combo->findData(previous);
+	int idx = combo->findData(QString::fromStdString(Switcher::get().currentEntryId()));
 	if (idx < 0)
-		idx = combo->findData(QString::fromStdString(Switcher::get().currentEntryId()));
+		idx = combo->findData(previous);
 	// With a placeholder set, Qt 6 does not auto-select the first item.
 	if (idx < 0 && combo->count() > 0)
 		idx = 0;
 	combo->setCurrentIndex(idx);
 
-	applyButton->setEnabled(combo->count() > 0);
 	updateActive();
+	updateLiveState();
+}
+
+void SwitcherDock::updateLiveState()
+{
+	const bool live = Switcher::get().isLive();
+	applyButton->setEnabled(!live && combo->count() > 0);
+	combo->setEnabled(!live);
+	if (live)
+		setStatus(T("Dock.LiveLocked"), false);
+	else if (statusLabel->text() == T("Dock.LiveLocked"))
+		setStatus(QString(), false);
 }
 
 void SwitcherDock::updateActive()
@@ -96,6 +151,9 @@ void SwitcherDock::updateActive()
 	for (const auto &e : state.entries) {
 		if (e.id == id) {
 			activeLabel->setText(T("Dock.Active").arg(QString::fromStdString(e.name)));
+			int idx = combo->findData(QString::fromStdString(id));
+			if (idx >= 0)
+				combo->setCurrentIndex(idx);
 			return;
 		}
 	}
@@ -137,6 +195,10 @@ void SwitcherDock::refresh()
 
 void SwitcherDock::applyIndex(int index)
 {
+	if (Switcher::get().isLive()) {
+		setStatus(T("Status.BlockedLive"), true);
+		return;
+	}
 	const auto &entries = PluginState::get().entries;
 	if (index < 0 || index >= (int)entries.size()) {
 		setStatus(T("Status.NoSuchKey").arg(index + 1), true);

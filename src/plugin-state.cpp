@@ -101,7 +101,6 @@ void PluginState::load()
 	settings.httpHeaderValue = getStr(data, "http_header_value");
 	settings.httpTimeoutSec = (int)obs_data_get_int(data, "http_timeout_sec");
 	settings.refreshOnStartup = obs_data_get_bool(data, "refresh_on_startup");
-	settings.liveBehavior = static_cast<LiveBehavior>(obs_data_get_int(data, "live_behavior"));
 	settings.confirmSwitch = obs_data_get_bool(data, "confirm_switch");
 
 	obs_data_array_t *manual = obs_data_get_array(data, "manual_entries");
@@ -136,7 +135,6 @@ void PluginState::save()
 	obs_data_set_string(data, "http_header_value", settings.httpHeaderValue.c_str());
 	obs_data_set_int(data, "http_timeout_sec", settings.httpTimeoutSec);
 	obs_data_set_bool(data, "refresh_on_startup", settings.refreshOnStartup);
-	obs_data_set_int(data, "live_behavior", static_cast<int>(settings.liveBehavior));
 	obs_data_set_bool(data, "confirm_switch", settings.confirmSwitch);
 
 	obs_data_array_t *manual = entriesToArray(settings.manualEntries);

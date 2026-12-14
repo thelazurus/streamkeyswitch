@@ -5,7 +5,6 @@
 #include <obs.hpp>
 
 #include <QMessageBox>
-#include <QTimer>
 #include <QWidget>
 
 namespace {
@@ -69,92 +68,51 @@ bool Switcher::applyNow(const StreamKeyEntry &entry, QString &error)
 	return true;
 }
 
+bool Switcher::isLive() const
+{
+	return streamBusy || obs_frontend_streaming_active();
+}
+
 void Switcher::requestSwitch(const StreamKeyEntry &entry, QWidget *dialogParent)
 {
-	auto &settings = PluginState::get().settings;
 	const QString name = QString::fromStdString(entry.name);
 
-	if (pending) {
-		emit statusMessage(T("Status.RestartInProgress"), true);
-		return;
-	}
-
-	if (!obs_frontend_streaming_active()) {
-		if (settings.confirmSwitch &&
-		    QMessageBox::question(dialogParent, T("StreamKeySwitcher"),
-					  T("Confirm.Switch").arg(name)) != QMessageBox::Yes)
-			return;
-
-		QString error;
-		if (applyNow(entry, error))
-			emit statusMessage(T("Status.Switched").arg(name), false);
-		else
-			emit statusMessage(error, true);
-		return;
-	}
-
-	// Currently live.
-	bool restart = false;
-	switch (settings.liveBehavior) {
-	case LiveBehavior::Block:
+	// Stream keys are never changed on a live (or starting/stopping) stream.
+	if (isLive()) {
 		emit statusMessage(T("Status.BlockedLive"), true);
 		return;
-	case LiveBehavior::Restart:
-		restart = true;
-		break;
-	case LiveBehavior::Ask:
-	default:
-		restart = QMessageBox::question(dialogParent, T("StreamKeySwitcher"),
-						T("Confirm.RestartLive").arg(name)) == QMessageBox::Yes;
-		break;
-	}
-	if (!restart)
-		return;
-
-	// Re-check: the stream may have ended while the dialog was open.
-	if (!obs_frontend_streaming_active()) {
-		QString error;
-		if (applyNow(entry, error))
-			emit statusMessage(T("Status.Switched").arg(name), false);
-		else
-			emit statusMessage(error, true);
-		return;
 	}
 
-	pending = entry;
-	emit statusMessage(T("Status.Restarting").arg(name), false);
-	obs_frontend_streaming_stop();
+	if (PluginState::get().settings.confirmSwitch) {
+		if (QMessageBox::question(dialogParent, T("StreamKeySwitcher"), T("Confirm.Switch").arg(name)) !=
+		    QMessageBox::Yes)
+			return;
+		// The stream may have been started while the dialog was open.
+		if (isLive()) {
+			emit statusMessage(T("Status.BlockedLive"), true);
+			return;
+		}
+	}
+
+	QString error;
+	if (applyNow(entry, error))
+		emit statusMessage(T("Status.Switched").arg(name), false);
+	else
+		emit statusMessage(error, true);
 }
 
 void Switcher::handleFrontendEvent(enum obs_frontend_event event)
 {
 	switch (event) {
-	case OBS_FRONTEND_EVENT_STREAMING_STOPPED: {
-		if (!pending)
-			return;
-		StreamKeyEntry entry = std::move(*pending);
-		pending.reset();
-
-		QString error;
-		if (!applyNow(entry, error)) {
-			emit statusMessage(error, true);
-			return;
-		}
-		restartedName = QString::fromStdString(entry.name);
-		emit statusMessage(T("Status.SwitchedRestarting").arg(restartedName), false);
-		// Let OBS finish tearing down the old output before starting again.
-		QTimer::singleShot(1000, this, []() {
-			if (!obs_frontend_streaming_active())
-				obs_frontend_streaming_start();
-		});
-		break;
-	}
+	case OBS_FRONTEND_EVENT_STREAMING_STARTING:
 	case OBS_FRONTEND_EVENT_STREAMING_STARTED:
-		if (!restartedName.isEmpty()) {
-			emit statusMessage(T("Status.LiveAgain").arg(restartedName), false);
-			restartedName.clear();
-		}
-		emit activeEntryChanged();
+	case OBS_FRONTEND_EVENT_STREAMING_STOPPING:
+		streamBusy = true;
+		emit liveStateChanged(true);
+		break;
+	case OBS_FRONTEND_EVENT_STREAMING_STOPPED:
+		streamBusy = false;
+		emit liveStateChanged(false);
 		break;
 	case OBS_FRONTEND_EVENT_PROFILE_CHANGED:
 		// Another profile may use a different service.

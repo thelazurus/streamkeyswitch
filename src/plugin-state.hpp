@@ -12,12 +12,6 @@ enum class ProviderType {
 	Http = 2,     // keys fetched from an HTTP(S) endpoint returning JSON
 };
 
-enum class LiveBehavior {
-	Ask = 0,     // ask whether to restart the stream
-	Restart = 1, // stop, switch, start again automatically
-	Block = 2,   // refuse to switch while live
-};
-
 struct PluginSettings {
 	ProviderType provider = ProviderType::Manual;
 
@@ -31,7 +25,6 @@ struct PluginSettings {
 	int httpTimeoutSec = 15;
 
 	bool refreshOnStartup = true;
-	LiveBehavior liveBehavior = LiveBehavior::Ask;
 	bool confirmSwitch = false;
 };
 
