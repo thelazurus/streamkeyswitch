@@ -115,8 +115,10 @@ Unit tests (Linux): configure with `-DSTREAMKEYSWITCH_TESTS=ON`, build, then run
 ### Continuous integration
 
 Every push builds and packages Windows, macOS (universal) and Ubuntu, and runs the unit
-tests. Pushing a tag such as `1.0.0` (or `1.0.0-beta1`) also creates a draft GitHub
-release with the packages attached.
+tests. To make a release, push either a tag such as `1.0.0` (or `1.0.0-beta1`) or a
+branch named `release/1.0.0`. CI then creates a draft GitHub release with the packages
+attached. With a release branch, GitHub creates the tag when you publish the draft. The
+version has to match `version` in `buildspec.json`.
 
 ## Usage
 
