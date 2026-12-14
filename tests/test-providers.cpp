@@ -68,7 +68,7 @@ private:
 	{
 		QByteArray &buf = buffers[sock];
 		buf += sock->readAll();
-		int end = buf.indexOf("\r\n\r\n");
+		qsizetype end = buf.indexOf("\r\n\r\n");
 		if (end < 0)
 			return;
 		QByteArray head = buf.left(end);
@@ -194,7 +194,8 @@ private slots:
 
 	void fieldsAndAliases()
 	{
-		const QByteArray json = J("[\n"
+		const QByteArray json = J(
+			"[\n"
 			"			{'label':'L','url':'rtmp://u/live','stream_key':'s1'},\n"
 			"			{'title':'T','rtmp_url':'rtmps://r/app','streamKey':'s2','use_auth':true,'username':'u','password':'p'},\n"
 			"			{'name':'Twitch','service':'Twitch','key':'s3'},\n"
@@ -222,14 +223,14 @@ private slots:
 	void skipsUnusableEntries()
 	{
 		const QByteArray json = J("[\n"
-			"			{'name':'no key','server':'rtmp://a'},\n"
-			"			{'name':'empty key','server':'rtmp://a','key':''},\n"
-			"			{'name':'numeric key','server':'rtmp://a','key':123},\n"
-			"			{'name':'custom without server','key':'k'},\n"
-			"			'not an object',\n"
-			"			null,\n"
-			"			{'name':'ok','server':'rtmp://a','key':'k'}\n"
-			"		]");
+					  "			{'name':'no key','server':'rtmp://a'},\n"
+					  "			{'name':'empty key','server':'rtmp://a','key':''},\n"
+					  "			{'name':'numeric key','server':'rtmp://a','key':123},\n"
+					  "			{'name':'custom without server','key':'k'},\n"
+					  "			'not an object',\n"
+					  "			null,\n"
+					  "			{'name':'ok','server':'rtmp://a','key':'k'}\n"
+					  "		]");
 		StreamKeyList out;
 		QString err;
 		QVERIFY(parseProviderJson(json, out, err));
@@ -256,14 +257,15 @@ private slots:
 
 	void defaultNamesAndUniqueIds()
 	{
-		const QByteArray json = J("[\n"
-			"			{'server':'rtmp://a','key':'k1'},\n"
-			"			{'name':'Dup','server':'rtmp://a','key':'k2'},\n"
-			"			{'name':'Dup','server':'rtmp://a','key':'k3'},\n"
-			"			{'name':'Dup','server':'rtmp://a','key':'k4'},\n"
-			"			{'id':'main','name':'X','server':'rtmp://a','key':'k5'},\n"
-			"			{'id':'main','name':'Y','server':'rtmp://a','key':'k6'}\n"
-			"		]");
+		const QByteArray json =
+			J("[\n"
+			  "			{'server':'rtmp://a','key':'k1'},\n"
+			  "			{'name':'Dup','server':'rtmp://a','key':'k2'},\n"
+			  "			{'name':'Dup','server':'rtmp://a','key':'k3'},\n"
+			  "			{'name':'Dup','server':'rtmp://a','key':'k4'},\n"
+			  "			{'id':'main','name':'X','server':'rtmp://a','key':'k5'},\n"
+			  "			{'id':'main','name':'Y','server':'rtmp://a','key':'k6'}\n"
+			  "		]");
 		StreamKeyList out;
 		QString err;
 		QVERIFY(parseProviderJson(json, out, err));
@@ -446,8 +448,8 @@ private slots:
 			port = tmp.serverPort();
 		}
 		QObject parent;
-		FetchResult r = runFetch(
-			*createProvider(httpSettings(QString("http://127.0.0.1:%1/keys").arg(port)), &parent));
+		FetchResult r =
+			runFetch(*createProvider(httpSettings(QString("http://127.0.0.1:%1/keys").arg(port)), &parent));
 		QVERIFY(r.done);
 		QVERIFY(!r.ok);
 		QVERIFY(!r.error.isEmpty());

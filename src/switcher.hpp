@@ -7,7 +7,6 @@
 #include <QObject>
 #include <QString>
 
-
 class QWidget;
 
 // Applies stream key entries to OBS's streaming service, handling the case

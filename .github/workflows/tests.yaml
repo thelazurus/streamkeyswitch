@@ -1,0 +1,26 @@
+name: Unit Tests
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  unit-tests:
+    name: Provider tests 🧪
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libobs-dev qt6-base-dev ninja-build
+      - name: Configure
+        run: cmake --preset ubuntu-x86_64 -DSTREAMKEYSWITCH_TESTS=ON -DENABLE_CCACHE=OFF
+      - name: Build
+        run: cmake --build build_x86_64
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build_x86_64 --output-on-failure

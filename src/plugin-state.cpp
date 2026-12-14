@@ -4,6 +4,10 @@
 #include <util/platform.h>
 #include <util/bmem.h>
 
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
+
 namespace {
 
 const char *CONFIG_FILE = "config.json";
@@ -14,6 +18,19 @@ std::string moduleConfigPath(const char *file)
 	std::string result = path ? path : "";
 	bfree(path);
 	return result;
+}
+
+// The config holds stream keys and the HTTP auth header, so keep it private to
+// the current user. (On Windows the per-user AppData folder already is.)
+void restrictPermissions(const std::string &path, bool isDir)
+{
+#ifndef _WIN32
+	if (!path.empty())
+		chmod(path.c_str(), isDir ? 0700 : 0600);
+#else
+	(void)path;
+	(void)isDir;
+#endif
 }
 
 std::string getStr(obs_data_t *data, const char *name)
@@ -124,6 +141,9 @@ void PluginState::save()
 	char *dir = obs_module_config_path("");
 	if (dir) {
 		os_mkdirs(dir);
+		// Restricting the folder also covers the temporary file written
+		// before the config is atomically replaced.
+		restrictPermissions(dir, true);
 		bfree(dir);
 	}
 
@@ -153,6 +173,8 @@ void PluginState::save()
 	std::string path = moduleConfigPath(CONFIG_FILE);
 	if (!obs_data_save_json_safe(data, path.c_str(), "tmp", "bak"))
 		blog(LOG_WARNING, "[streamkeyswitch] failed to save %s", path.c_str());
+	restrictPermissions(path, false);
+	restrictPermissions(path + ".bak", false);
 
 	obs_data_release(data);
 }

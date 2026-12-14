@@ -23,8 +23,7 @@ QString T(const char *key)
 QString describe(const StreamKeyEntry &e)
 {
 	QString dest = e.isCustom() ? QString::fromStdString(e.server) : QString::fromStdString(e.service);
-	return QString("%1 — %2 (%3)")
-		.arg(QString::fromStdString(e.name), dest, QString::fromStdString(maskKey(e.key)));
+	return QString("%1 — %2 (%3)").arg(QString::fromStdString(e.name), dest, QString::fromStdString(maskKey(e.key)));
 }
 
 } // namespace

@@ -8,6 +8,8 @@
 #include <QMessageBox>
 #include <QWidget>
 
+#include <cstring>
+
 namespace {
 
 QString T(const char *key)

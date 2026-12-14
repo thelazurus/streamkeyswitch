@@ -69,22 +69,25 @@ void hotkeyPressed(void *data, obs_hotkey_id, obs_hotkey_t *, bool pressed)
 void registerHotkeys()
 {
 	hotkeys.clear();
-	hotkeys.push_back({"streamkeyswitch.next", obs_module_text("Hotkey.Next"),
-			   [](SwitcherDock *d) { d->applyRelative(1); }});
-	hotkeys.push_back({"streamkeyswitch.previous", obs_module_text("Hotkey.Previous"),
-			   [](SwitcherDock *d) { d->applyRelative(-1); }});
-	hotkeys.push_back({"streamkeyswitch.refresh", obs_module_text("Hotkey.Refresh"),
-			   [](SwitcherDock *d) { d->refresh(); }});
+	hotkeys.push_back({"streamkeyswitch.next", obs_module_text("Hotkey.Next"), [](SwitcherDock *d) {
+				   d->applyRelative(1);
+			   }});
+	hotkeys.push_back({"streamkeyswitch.previous", obs_module_text("Hotkey.Previous"), [](SwitcherDock *d) {
+				   d->applyRelative(-1);
+			   }});
+	hotkeys.push_back({"streamkeyswitch.refresh", obs_module_text("Hotkey.Refresh"), [](SwitcherDock *d) {
+				   d->refresh();
+			   }});
 	for (int i = 0; i < SLOT_HOTKEYS; i++) {
 		std::string desc = QString::fromUtf8(obs_module_text("Hotkey.Slot")).arg(i + 1).toStdString();
-		hotkeys.push_back({"streamkeyswitch.slot" + std::to_string(i + 1), desc,
-				   [i](SwitcherDock *d) { d->applyIndex(i); }});
+		hotkeys.push_back({"streamkeyswitch.slot" + std::to_string(i + 1), desc, [i](SwitcherDock *d) {
+					   d->applyIndex(i);
+				   }});
 	}
 
 	// Register after the vector is complete so element addresses are stable.
 	for (auto &def : hotkeys)
-		def.id = obs_hotkey_register_frontend(def.name.c_str(), def.description.c_str(), hotkeyPressed,
-						      &def);
+		def.id = obs_hotkey_register_frontend(def.name.c_str(), def.description.c_str(), hotkeyPressed, &def);
 
 	obs_data_t *saved = PluginState::get().takeHotkeyData();
 	if (saved) {

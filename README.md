@@ -63,41 +63,45 @@ For the HTTP provider, the auth header is only sent to the configured host. Redi
 to other origins are not followed. `http://` URLs work but trigger a warning, because
 keys would travel unencrypted. Use `https://`.
 
+## Installing
+
+Download the package for your platform from the
+[Releases](https://github.com/thelazurus/streamkeyswitch/releases) page:
+
+| Platform | Package |
+| --- | --- |
+| Windows | Unzip into `C:\ProgramData\obs-studio\plugins` (creates a `streamkeyswitch` folder). |
+| macOS | Run the `.pkg` installer. |
+| Ubuntu / Debian | `sudo apt install ./streamkeyswitch-*.deb` |
+
+The release packages need OBS Studio 31.1 or newer, because they're built against that
+version. Building from source works with OBS 30 or newer.
+
 ## Building
 
-You need OBS Studio 30 or newer (headers and `obs-frontend-api`), Qt 6 (Core, Widgets,
-Network), CMake 3.16 or newer, and a C++17 compiler.
+The build uses OBS's official [plugin template](https://github.com/obsproject/obs-plugintemplate)
+tooling. CMake 3.28+ and the presets in `CMakePresets.json` do the work. On Windows and
+macOS, configuring downloads the matching OBS sources, prebuilt dependencies and Qt
+listed in `buildspec.json`.
 
-### Linux (Ubuntu 24.04 example)
+| Platform | Configure | Build |
+| --- | --- | --- |
+| Windows (Visual Studio 2022) | `cmake --preset windows-x64` | `cmake --build --preset windows-x64` |
+| macOS (Xcode 16) | `cmake --preset macos` | `cmake --build --preset macos` |
+| Ubuntu 24.04 | `cmake --preset ubuntu-x86_64` | `cmake --build --preset ubuntu-x86_64` |
 
-```sh
-sudo apt install libobs-dev qt6-base-dev cmake ninja-build g++
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
-cmake --build build
-cmake --install build --prefix ~/.config/obs-studio/plugins
-```
+On Ubuntu, install `obs-studio` (or `libobs-dev`), `qt6-base-dev` and `ninja-build` first.
+The CI scripts in `.github/scripts` (`build-ubuntu`, `build-macos`, `Build-Windows.ps1`)
+and their `package-*` counterparts build and package exactly as GitHub Actions does.
 
-This creates `~/.config/obs-studio/plugins/streamkeyswitch/{bin/64bit,data}`, which OBS
-loads at startup. For the Flatpak OBS, use `~/.var/app/com.obsproject.Studio/config/obs-studio/plugins` instead.
+Unit tests (Linux): configure with `-DSTREAMKEYSWITCH_TESTS=ON`, build, then run
+`ctest --test-dir build_x86_64`.
 
-### Windows
+### Continuous integration
 
-Build OBS Studio from source, or use the prebuilt deps from
-[obs-studio](https://github.com/obsproject/obs-studio), so that `libobs` and
-`obs-frontend-api` CMake packages and Qt 6 are available. Then:
-
-```bat
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64 ^
-  -DCMAKE_PREFIX_PATH="C:/path/to/obs-install;C:/path/to/obs-deps/qt6"
-cmake --build build --config RelWithDebInfo
-cmake --install build --config RelWithDebInfo --prefix "C:/ProgramData/obs-studio/plugins"
-```
-
-### macOS
-
-The sources are portable. Packaging as a `.plugin` bundle isn't set up yet; the
-[obs-plugintemplate](https://github.com/obsproject/obs-plugintemplate) CMake helpers can
-wrap it.
+Every push builds and packages Windows, macOS (universal) and Ubuntu, and runs the unit
+tests. Pushing a tag such as `1.0.0` (or `1.0.0-beta1`) also creates a draft GitHub
+release with the packages attached.
 
 ## Usage
 
@@ -111,7 +115,8 @@ wrap it.
 Plugin settings, the cached key list and hotkey bindings are kept in OBS's plugin config
 folder, e.g. `~/.config/obs-studio/plugin_config/streamkeyswitch/config.json`. Like OBS's
 own `service.json`, this file stores stream keys and the HTTP auth header **in plain
-text**, so protect it accordingly.
+text**. On Linux and macOS the plugin makes the folder and file readable only by your
+user account. On Windows the per-user AppData folder is already private.
 
 ## License
 

@@ -39,8 +39,7 @@ QString cellText(const QTableWidget *table, int row, int col)
 
 } // namespace
 
-SettingsDialog::SettingsDialog(const PluginSettings &settings, QWidget *parent)
-	: QDialog(parent), initial(settings)
+SettingsDialog::SettingsDialog(const PluginSettings &settings, QWidget *parent) : QDialog(parent), initial(settings)
 {
 	setWindowTitle(T("Settings.Title"));
 	resize(760, 480);
@@ -96,8 +95,7 @@ QWidget *SettingsDialog::buildManualPage(const StreamKeyList &entries)
 	layout->addWidget(help);
 
 	table = new QTableWidget(0, ColCount, page);
-	table->setHorizontalHeaderLabels(
-		{T("Column.Name"), T("Column.Service"), T("Column.Server"), T("Column.Key")});
+	table->setHorizontalHeaderLabels({T("Column.Name"), T("Column.Service"), T("Column.Server"), T("Column.Key")});
 	table->horizontalHeader()->setSectionResizeMode(ColServer, QHeaderView::Stretch);
 	table->horizontalHeader()->setSectionResizeMode(ColKey, QHeaderView::Stretch);
 	table->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -280,14 +278,16 @@ void SettingsDialog::accept()
 	if (s.provider == ProviderType::Manual) {
 		for (size_t i = 0; i < s.manualEntries.size(); i++) {
 			const auto &e = s.manualEntries[i];
-			if (e.name.empty() || (e.key.empty() && !e.keyOptional()) || (e.isCustom() && e.server.empty())) {
+			if (e.name.empty() || (e.key.empty() && !e.keyOptional()) ||
+			    (e.isCustom() && e.server.empty())) {
 				QMessageBox::warning(this, windowTitle(), T("Manual.Invalid").arg(i + 1));
 				table->setCurrentCell((int)i, ColName);
 				return;
 			}
 			if (!isKnownService(QString::fromStdString(e.service))) {
-				QMessageBox::warning(this, windowTitle(),
-						     T("Manual.UnknownService").arg(i + 1).arg(QString::fromStdString(e.service)));
+				QMessageBox::warning(
+					this, windowTitle(),
+					T("Manual.UnknownService").arg(i + 1).arg(QString::fromStdString(e.service)));
 				table->setCurrentCell((int)i, ColName);
 				return;
 			}

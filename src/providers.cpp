@@ -13,6 +13,9 @@
 #include <QSet>
 #include <QUrl>
 
+#include <algorithm>
+#include <chrono>
+
 namespace {
 
 QString firstString(const QJsonObject &obj, std::initializer_list<const char *> names)
@@ -85,8 +88,7 @@ public:
 	void fetch(FetchCallback cb) override
 	{
 		QUrl qurl(url, QUrl::StrictMode);
-		if (url.isEmpty() || !qurl.isValid() ||
-		    (qurl.scheme() != "https" && qurl.scheme() != "http")) {
+		if (url.isEmpty() || !qurl.isValid() || (qurl.scheme() != "https" && qurl.scheme() != "http")) {
 			cb(false, {}, QString::fromUtf8(obs_module_text("Error.BadUrl")));
 			return;
 		}
@@ -99,10 +101,13 @@ public:
 		req.setRawHeader("User-Agent", "obs-streamkeyswitch/" PLUGIN_VERSION);
 		if (!headerName.isEmpty() && !headerValue.isEmpty())
 			req.setRawHeader(headerName.toUtf8(), headerValue.toUtf8());
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+		req.setTransferTimeout(std::chrono::milliseconds(timeoutMs));
+#else
 		req.setTransferTimeout(timeoutMs);
+#endif
 		// Never forward the auth header to another host on redirect.
-		req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
-				 QNetworkRequest::SameOriginRedirectPolicy);
+		req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
 
 		QNetworkReply *reply = nam->get(req);
 		QObject::connect(reply, &QNetworkReply::finished, reply, [reply, cb]() {
@@ -164,7 +169,7 @@ bool parseProviderJson(const QByteArray &json, StreamKeyList &out, QString &erro
 	out.clear();
 	QSet<QString> seenIds;
 	int index = 0;
-	for (const QJsonValue &v : array) {
+	for (const QJsonValue v : array) { // by value: QJsonArray yields temporaries
 		index++;
 		if (!v.isObject())
 			continue;
