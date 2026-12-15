@@ -137,8 +137,15 @@ private:
 
 } // namespace
 
-bool parseProviderJson(const QByteArray &json, StreamKeyList &out, QString &error)
+bool parseProviderJson(const QByteArray &json, StreamKeyList &out, QString &error, int *skipped)
 {
+	if (skipped)
+		*skipped = 0;
+	auto skip = [skipped]() {
+		if (skipped)
+			(*skipped)++;
+	};
+
 	QJsonParseError perr;
 	QJsonDocument doc = QJsonDocument::fromJson(json, &perr);
 	if (perr.error != QJsonParseError::NoError) {
@@ -171,8 +178,10 @@ bool parseProviderJson(const QByteArray &json, StreamKeyList &out, QString &erro
 	int index = 0;
 	for (const QJsonValue v : array) { // by value: QJsonArray yields temporaries
 		index++;
-		if (!v.isObject())
+		if (!v.isObject()) {
+			skip();
 			continue;
+		}
 		QJsonObject o = v.toObject();
 
 		StreamKeyEntry e;
@@ -200,10 +209,12 @@ bool parseProviderJson(const QByteArray &json, StreamKeyList &out, QString &erro
 		e.username = firstString(o, {"username"}).toStdString();
 		e.password = firstString(o, {"password"}).toStdString();
 
-		if (e.isCustom() && e.server.empty())
-			continue; // custom destinations need a server URL
-		if (e.key.empty() && !e.keyOptional())
-			continue; // an entry without a key is useless (except SRT/RIST)
+		// Custom destinations need a server URL; an entry without a key is
+		// useless (except SRT/RIST).
+		if ((e.isCustom() && e.server.empty()) || (e.key.empty() && !e.keyOptional())) {
+			skip();
+			continue;
+		}
 
 		out.push_back(std::move(e));
 	}

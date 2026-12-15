@@ -210,6 +210,24 @@ private slots:
 		}
 	}
 
+	void skippedCount()
+	{
+		StreamKeyList out;
+		QString err;
+		int skipped = -1;
+		// usable, no key, custom without server, not an object, SRT without key (usable)
+		QVERIFY(parseProviderJson(J("[{'name':'A','server':'rtmp://a/live','key':'k'},"
+					    "{'name':'B','server':'rtmp://b/live'},"
+					    "{'name':'C','key':'k'},"
+					    "42,"
+					    "{'name':'D','server':'srt://d:9000'}]"),
+					  out, err, &skipped));
+		QCOMPARE(out.size(), size_t(2));
+		QCOMPARE(skipped, 3);
+		QVERIFY(parseProviderJson("[]", out, err, &skipped));
+		QCOMPARE(skipped, 0);
+	}
+
 	void exportShape()
 	{
 		StreamKeyList in(1);

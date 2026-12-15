@@ -41,6 +41,9 @@ stream key) to one picked from a list. The list comes from a **provider**:
 - **Export** (*Export…* in the settings dialog) saves your keys to a JSON file in the
   [provider format](#provider-json-format), ready for the JSON file provider. Use it to back up
   a manual list, move it to a file, or keep a snapshot of what an HTTP endpoint returned.
+- **Import** (*Import…* on the *Manual list* page) loads keys from a JSON file in the same
+  format into the manual list, replacing it or adding to it. Keys already in the list are not
+  added twice.
 
 ## Provider JSON format
 
@@ -133,6 +136,10 @@ version has to match `version` in `buildspec.json`.
 To export, open the settings and click **Export…**. On the *Manual list* page it saves the
 table as shown, including edits you haven't confirmed with OK yet. On the *JSON file* and
 *HTTP(S) endpoint* pages it saves the list the dock currently has loaded from that provider.
+
+To import, click **Import…** on the *Manual list* page and pick a JSON file. If the list
+isn't empty you can replace it or add to it. Entries without a key, or Custom entries without
+a server, are left out and counted. Nothing is saved until you click **OK**.
 
 ## Where data is stored
 

@@ -28,6 +28,7 @@ private:
 	void addRow(const StreamKeyEntry &entry);
 	StreamKeyList manualEntries() const;
 	void exportKeys();
+	void importKeys();
 
 	PluginSettings initial;
 

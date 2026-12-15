@@ -30,7 +30,8 @@ std::unique_ptr<KeyProvider> createProvider(const PluginSettings &settings, QObj
 //   { "keys": [ {entry}, ... ] }      ("entries" / "destinations" also accepted)
 // Entry fields: name, key, server, service, id, use_auth, username, password
 // (aliases: label, stream_key/streamKey, url/rtmp_url).
-bool parseProviderJson(const QByteArray &json, StreamKeyList &out, QString &error);
+// `skipped`, if given, receives the number of unusable entries that were left out.
+bool parseProviderJson(const QByteArray &json, StreamKeyList &out, QString &error, int *skipped = nullptr);
 
 // Serializes entries in the format parseProviderJson reads ({"keys": [...]}).
 QByteArray writeProviderJson(const StreamKeyList &entries);

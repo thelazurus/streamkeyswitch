@@ -17,12 +17,15 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSaveFile>
+#include <QSet>
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QTableWidget>
 #include <QUrl>
 #include <QUuid>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 namespace {
 
@@ -111,6 +114,9 @@ QWidget *SettingsDialog::buildManualPage(const StreamKeyList &entries)
 	table->horizontalHeader()->setSectionResizeMode(ColServer, QHeaderView::Stretch);
 	table->horizontalHeader()->setSectionResizeMode(ColKey, QHeaderView::Stretch);
 	table->setSelectionBehavior(QAbstractItemView::SelectRows);
+	// Wide enough for typical service names; the combo box itself isn't measured.
+	table->setColumnWidth(ColName, table->fontMetrics().horizontalAdvance("Twitch (main channel)") + 16);
+	table->setColumnWidth(ColService, table->fontMetrics().horizontalAdvance("YouTube - RTMPS") + 48);
 	layout->addWidget(table, 1);
 
 	for (const auto &e : entries)
@@ -126,7 +132,11 @@ QWidget *SettingsDialog::buildManualPage(const StreamKeyList &entries)
 	buttons->addWidget(up);
 	buttons->addWidget(down);
 	buttons->addStretch();
+	auto *import = new QPushButton(T("Import.Button"), page);
+	import->setToolTip(T("Import.Tip"));
+	buttons->addWidget(import);
 	layout->addLayout(buttons);
+	connect(import, &QPushButton::clicked, this, &SettingsDialog::importKeys);
 
 	connect(add, &QPushButton::clicked, this, [this]() {
 		StreamKeyEntry e;
@@ -305,6 +315,87 @@ void SettingsDialog::exportKeys()
 #endif
 	blog(LOG_INFO, "[streamkeyswitch] Exported %d key(s) to a JSON file", (int)list.size());
 	QMessageBox::information(this, windowTitle(), T("Export.Done").arg(list.size()).arg(path));
+}
+
+void SettingsDialog::importKeys()
+{
+	QString path =
+		QFileDialog::getOpenFileName(this, T("Import.Title"), QDir::homePath(), "JSON (*.json);;All files (*)");
+	if (path.isEmpty())
+		return;
+
+	QFile file(path);
+	if (!file.open(QIODevice::ReadOnly)) {
+		QMessageBox::warning(this, windowTitle(), T("Error.OpenFile").arg(file.errorString()));
+		return;
+	}
+	StreamKeyList imported;
+	QString error;
+	int skipped = 0;
+	if (!parseProviderJson(file.readAll(), imported, error, &skipped)) {
+		QMessageBox::warning(this, windowTitle(), error);
+		return;
+	}
+	if (imported.empty()) {
+		QMessageBox::information(this, windowTitle(), T("Import.Nothing"));
+		return;
+	}
+
+	StreamKeyList list;
+	if (table->rowCount() > 0) {
+		QMessageBox box(QMessageBox::Question, windowTitle(),
+				T("Import.ReplaceOrAdd").arg(imported.size()).arg(table->rowCount()),
+				QMessageBox::Cancel, this);
+		QPushButton *replace = box.addButton(T("Import.Replace"), QMessageBox::DestructiveRole);
+		QPushButton *add = box.addButton(T("Import.Add"), QMessageBox::AcceptRole);
+		box.setDefaultButton(add);
+		box.exec();
+		if (box.clickedButton() == add)
+			list = manualEntries();
+		else if (box.clickedButton() != replace)
+			return;
+	}
+
+	// Same destination: same service, server, key and credentials.
+	auto sameDestination = [](const StreamKeyEntry &a, const StreamKeyEntry &b) {
+		return a.isCustom() == b.isCustom() && (a.isCustom() || a.service == b.service) &&
+		       a.server == b.server && a.key == b.key && a.useAuth == b.useAuth && a.username == b.username &&
+		       a.password == b.password;
+	};
+
+	// Keep ids unique across the combined list so hotkeys stay unambiguous.
+	QSet<QString> ids;
+	for (const auto &e : list)
+		ids.insert(QString::fromStdString(e.id));
+	int added = 0;
+	int duplicates = 0;
+	for (auto &e : imported) {
+		if (std::any_of(list.begin(), list.end(),
+				[&](const StreamKeyEntry &x) { return sameDestination(x, e); })) {
+			duplicates++;
+			continue;
+		}
+		added++;
+		QString id = QString::fromStdString(e.id);
+		QString unique = id;
+		for (int n = 2; ids.contains(unique); n++)
+			unique = QString("%1#%2").arg(id).arg(n);
+		ids.insert(unique);
+		e.id = unique.toStdString();
+		list.push_back(std::move(e));
+	}
+
+	table->setRowCount(0);
+	for (const auto &e : list)
+		addRow(e);
+	providerCombo->setCurrentIndex(static_cast<int>(ProviderType::Manual));
+
+	QString msg = T("Import.Done").arg(added);
+	if (duplicates > 0)
+		msg += "\n\n" + T("Import.Duplicates").arg(duplicates);
+	if (skipped > 0)
+		msg += "\n\n" + T("Import.Skipped").arg(skipped);
+	QMessageBox::information(this, windowTitle(), msg);
 }
 
 PluginSettings SettingsDialog::settings() const
