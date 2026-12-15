@@ -29,6 +29,7 @@ private:
 	StreamKeyList manualEntries() const;
 	void exportKeys();
 	void importKeys();
+	void updateAuthCells(int row);
 
 	PluginSettings initial;
 
@@ -37,6 +38,8 @@ private:
 
 	QTableWidget *table;
 	QStringList serviceNames;
+	QCheckBox *showKeys;
+	bool revealSecrets = false;
 
 	QLineEdit *filePath;
 

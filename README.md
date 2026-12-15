@@ -19,7 +19,7 @@ stream key) to one picked from a list. The list comes from a **provider**:
 
 | Provider | Where the keys come from |
 | --- | --- |
-| **Manual list** | Entered in the plugin's settings dialog. |
+| **Manual list** | Entered in the plugin's settings dialog. Keys and passwords are masked there (••••abcd) unless you tick **Show keys**, so they don't leak if the window is captured or screen-shared. |
 | **JSON file** | A local `.json` file, re-read on every refresh. Handy for files written by a script or a password manager. |
 | **HTTP(S) endpoint** | `GET` from a URL that returns JSON, with an optional auth header such as `Authorization: Bearer <token>`. Use this for a backend or a restream service that hands out keys. |
 
@@ -76,6 +76,9 @@ is `srt://` and `rist://` servers, where the key is optional.
 encryption passphrase goes in `password` (with `"use_auth": true`) or in the URL as
 `?passphrase=…`. For `rist://`, use `username` and `password`. Example:
 `{ "name": "SRT", "server": "srt://ingest.example.com:9000", "use_auth": true, "password": "my-passphrase" }`.
+In the manual list, fill in the **Username** and **Password** columns instead; authentication
+is switched on whenever either is filled in. They only apply to Custom servers and are greyed
+out for built-in services.
 WHIP destinations aren't supported. See
 [`examples/stream-keys.json`](examples/stream-keys.json).
 

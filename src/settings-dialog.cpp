@@ -20,6 +20,7 @@
 #include <QSet>
 #include <QSpinBox>
 #include <QStackedWidget>
+#include <QStyledItemDelegate>
 #include <QTableWidget>
 #include <QUrl>
 #include <QUuid>
@@ -34,7 +35,43 @@ QString T(const char *key)
 	return QString::fromUtf8(obs_module_text(key));
 }
 
-enum Column { ColName, ColService, ColServer, ColKey, ColCount };
+enum Column { ColName, ColService, ColServer, ColKey, ColUsername, ColPassword, ColCount };
+
+// Masks secret cells (stream key, password) unless the dialog's "Show keys"
+// box is ticked, both when displayed and while being edited, so they don't
+// leak if the settings window is captured or screen-shared.
+class SecretDelegate : public QStyledItemDelegate {
+public:
+	SecretDelegate(const bool *reveal, bool showLastFour, QObject *parent)
+		: QStyledItemDelegate(parent),
+		  reveal(reveal),
+		  showLastFour(showLastFour)
+	{
+	}
+
+	QString displayText(const QVariant &value, const QLocale &locale) const override
+	{
+		QString text = value.toString();
+		if (*reveal || text.isEmpty())
+			return QStyledItemDelegate::displayText(value, locale);
+		if (showLastFour)
+			return QString::fromStdString(maskKey(text.toStdString()));
+		return QString(8, QChar(0x2022));
+	}
+
+	QWidget *createEditor(QWidget *parent, const QStyleOptionViewItem &option,
+			      const QModelIndex &index) const override
+	{
+		QWidget *editor = QStyledItemDelegate::createEditor(parent, option, index);
+		if (auto *line = qobject_cast<QLineEdit *>(editor))
+			line->setEchoMode(*reveal ? QLineEdit::Normal : QLineEdit::Password);
+		return editor;
+	}
+
+private:
+	const bool *reveal;
+	bool showLastFour;
+};
 
 QString cellText(const QTableWidget *table, int row, int col)
 {
@@ -47,7 +84,7 @@ QString cellText(const QTableWidget *table, int row, int col)
 SettingsDialog::SettingsDialog(const PluginSettings &settings, QWidget *parent) : QDialog(parent), initial(settings)
 {
 	setWindowTitle(T("Settings.Title"));
-	resize(760, 480);
+	resize(900, 480);
 
 	serviceNames = knownServiceNames();
 	serviceNames.prepend("Custom");
@@ -110,13 +147,18 @@ QWidget *SettingsDialog::buildManualPage(const StreamKeyList &entries)
 	layout->addWidget(help);
 
 	table = new QTableWidget(0, ColCount, page);
-	table->setHorizontalHeaderLabels({T("Column.Name"), T("Column.Service"), T("Column.Server"), T("Column.Key")});
+	table->setHorizontalHeaderLabels({T("Column.Name"), T("Column.Service"), T("Column.Server"), T("Column.Key"),
+					  T("Column.Username"), T("Column.Password")});
+	table->setItemDelegateForColumn(ColKey, new SecretDelegate(&revealSecrets, true, table));
+	table->setItemDelegateForColumn(ColPassword, new SecretDelegate(&revealSecrets, false, table));
 	table->horizontalHeader()->setSectionResizeMode(ColServer, QHeaderView::Stretch);
 	table->horizontalHeader()->setSectionResizeMode(ColKey, QHeaderView::Stretch);
 	table->setSelectionBehavior(QAbstractItemView::SelectRows);
 	// Wide enough for typical service names; the combo box itself isn't measured.
 	table->setColumnWidth(ColName, table->fontMetrics().horizontalAdvance("Twitch (main channel)") + 16);
 	table->setColumnWidth(ColService, table->fontMetrics().horizontalAdvance("YouTube - RTMPS") + 48);
+	table->setColumnWidth(ColUsername, table->fontMetrics().horizontalAdvance("Username") + 32);
+	table->setColumnWidth(ColPassword, table->fontMetrics().horizontalAdvance("Password") + 32);
 	layout->addWidget(table, 1);
 
 	for (const auto &e : entries)
@@ -131,7 +173,14 @@ QWidget *SettingsDialog::buildManualPage(const StreamKeyList &entries)
 	buttons->addWidget(remove);
 	buttons->addWidget(up);
 	buttons->addWidget(down);
+	showKeys = new QCheckBox(T("Manual.ShowKeys"), page);
+	buttons->addSpacing(12);
+	buttons->addWidget(showKeys);
 	buttons->addStretch();
+	connect(showKeys, &QCheckBox::toggled, this, [this](bool on) {
+		revealSecrets = on;
+		table->viewport()->update();
+	});
 	auto *import = new QPushButton(T("Import.Button"), page);
 	import->setToolTip(T("Import.Tip"));
 	buttons->addWidget(import);
@@ -174,11 +223,8 @@ void SettingsDialog::addRow(const StreamKeyEntry &e)
 	table->insertRow(row);
 
 	auto *name = new QTableWidgetItem(QString::fromStdString(e.name));
-	// Keep the stable id (and auth fields, not editable here) on the row.
+	// Keep the stable id on the row.
 	name->setData(Qt::UserRole, QString::fromStdString(e.id));
-	name->setData(Qt::UserRole + 1, e.useAuth);
-	name->setData(Qt::UserRole + 2, QString::fromStdString(e.username));
-	name->setData(Qt::UserRole + 3, QString::fromStdString(e.password));
 	table->setItem(row, ColName, name);
 
 	auto *service = new QComboBox(table);
@@ -192,6 +238,43 @@ void SettingsDialog::addRow(const StreamKeyEntry &e)
 	table->setItem(row, ColServer, server);
 
 	table->setItem(row, ColKey, new QTableWidgetItem(QString::fromStdString(e.key)));
+
+	// Entries from older versions or JSON may carry credentials with
+	// use_auth off; only show them if they are actually in use.
+	auto *username = new QTableWidgetItem(e.useAuth ? QString::fromStdString(e.username) : QString());
+	auto *password = new QTableWidgetItem(e.useAuth ? QString::fromStdString(e.password) : QString());
+	username->setToolTip(T("Column.AuthTip"));
+	password->setToolTip(T("Column.AuthTip"));
+	table->setItem(row, ColUsername, username);
+	table->setItem(row, ColPassword, password);
+	updateAuthCells(row);
+
+	connect(service, &QComboBox::currentTextChanged, this, [this, service]() {
+		// Rows move when others are removed or reordered: look the row up.
+		for (int r = 0; r < table->rowCount(); r++) {
+			if (table->cellWidget(r, ColService) == service) {
+				updateAuthCells(r);
+				break;
+			}
+		}
+	});
+}
+
+void SettingsDialog::updateAuthCells(int row)
+{
+	auto *combo = qobject_cast<QComboBox *>(table->cellWidget(row, ColService));
+	const QString service = combo ? combo->currentText().trimmed() : QString();
+	// Built-in services have no login; only custom servers use these fields.
+	const bool custom = service.isEmpty() || service == "Custom";
+	for (int col : {ColUsername, ColPassword}) {
+		QTableWidgetItem *item = table->item(row, col);
+		if (!item)
+			continue;
+		Qt::ItemFlags flags = Qt::ItemIsSelectable;
+		if (custom)
+			flags |= Qt::ItemIsEnabled | Qt::ItemIsEditable;
+		item->setFlags(flags);
+	}
 }
 
 StreamKeyList SettingsDialog::manualEntries() const
@@ -204,11 +287,14 @@ StreamKeyList SettingsDialog::manualEntries() const
 			e.service = combo->currentText().trimmed().toStdString();
 		e.server = cellText(table, row, ColServer).toStdString();
 		e.key = cellText(table, row, ColKey).toStdString();
-		if (const QTableWidgetItem *item = table->item(row, ColName)) {
+		if (const QTableWidgetItem *item = table->item(row, ColName))
 			e.id = item->data(Qt::UserRole).toString().toStdString();
-			e.useAuth = item->data(Qt::UserRole + 1).toBool();
-			e.username = item->data(Qt::UserRole + 2).toString().toStdString();
-			e.password = item->data(Qt::UserRole + 3).toString().toStdString();
+		if (e.isCustom()) {
+			e.username = cellText(table, row, ColUsername).toStdString();
+			// Passwords may legitimately start or end with spaces.
+			if (const QTableWidgetItem *item = table->item(row, ColPassword))
+				e.password = item->text().toStdString();
+			e.useAuth = !e.username.empty() || !e.password.empty();
 		}
 		if (e.id.empty())
 			e.id = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
