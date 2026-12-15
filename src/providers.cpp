@@ -210,6 +210,31 @@ bool parseProviderJson(const QByteArray &json, StreamKeyList &out, QString &erro
 	return true;
 }
 
+QByteArray writeProviderJson(const StreamKeyList &entries)
+{
+	QJsonArray array;
+	for (const auto &e : entries) {
+		QJsonObject o;
+		o.insert("id", QString::fromStdString(e.id));
+		o.insert("name", QString::fromStdString(e.name));
+		if (!e.service.empty())
+			o.insert("service", QString::fromStdString(e.service));
+		if (!e.server.empty())
+			o.insert("server", QString::fromStdString(e.server));
+		o.insert("key", QString::fromStdString(e.key));
+		if (e.useAuth)
+			o.insert("use_auth", true);
+		if (!e.username.empty())
+			o.insert("username", QString::fromStdString(e.username));
+		if (!e.password.empty())
+			o.insert("password", QString::fromStdString(e.password));
+		array.append(o);
+	}
+	QJsonObject root;
+	root.insert("keys", array);
+	return QJsonDocument(root).toJson(QJsonDocument::Indented);
+}
+
 std::unique_ptr<KeyProvider> createProvider(const PluginSettings &settings, QObject *parent)
 {
 	switch (settings.provider) {

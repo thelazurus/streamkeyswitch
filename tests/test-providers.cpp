@@ -7,6 +7,9 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
@@ -162,6 +165,64 @@ private slots:
 		QVERIFY2(parseProviderJson(json, out, err), qPrintable(err));
 		QCOMPARE(out.size(), size_t(1));
 		QCOMPARE(out[0].key, std::string("k"));
+	}
+
+	// ---- export -----------------------------------------------------------
+
+	void exportRoundTrips()
+	{
+		StreamKeyList in(4);
+		in[0].id = "twitch";
+		in[0].name = "Twitch “main” ✓";
+		in[0].service = "Twitch";
+		in[0].server = "auto";
+		in[0].key = "live_123";
+		in[1].id = "custom";
+		in[1].name = "Custom";
+		in[1].service = "Custom";
+		in[1].server = "rtmp://example.com/live";
+		in[1].key = "abc";
+		in[1].useAuth = true;
+		in[1].username = "user";
+		in[1].password = "p\"w";
+		in[2].id = "srt";
+		in[2].name = "SRT";
+		in[2].server = "srt://example.com:9000";
+		in[2].password = "passphrase123";
+		in[3].id = "custom#2"; // de-duplicated ids survive as-is
+		in[3].name = "Custom";
+		in[3].server = "rtmps://example.com/app";
+		in[3].key = "def";
+
+		StreamKeyList out;
+		QString err;
+		QVERIFY2(parseProviderJson(writeProviderJson(in), out, err), qPrintable(err));
+		QCOMPARE(out.size(), in.size());
+		for (size_t i = 0; i < in.size(); i++) {
+			QCOMPARE(out[i].id, in[i].id);
+			QCOMPARE(out[i].name, in[i].name);
+			QCOMPARE(out[i].service, in[i].service);
+			QCOMPARE(out[i].server, in[i].server);
+			QCOMPARE(out[i].key, in[i].key);
+			QCOMPARE(out[i].useAuth, in[i].useAuth);
+			QCOMPARE(out[i].username, in[i].username);
+			QCOMPARE(out[i].password, in[i].password);
+		}
+	}
+
+	void exportShape()
+	{
+		StreamKeyList in(1);
+		in[0].id = "a";
+		in[0].name = "A";
+		in[0].server = "rtmp://a/live";
+		in[0].key = "k";
+		QJsonDocument doc = QJsonDocument::fromJson(writeProviderJson(in));
+		QVERIFY(doc.isObject());
+		QJsonObject o = doc.object().value("keys").toArray().at(0).toObject();
+		// Defaults and empty fields are left out to keep the file readable.
+		QCOMPARE(o.keys(), QStringList({"id", "key", "name", "server"}));
+		QVERIFY(writeProviderJson({}).contains("\"keys\": ["));
 	}
 
 	void emptyListIsValid()

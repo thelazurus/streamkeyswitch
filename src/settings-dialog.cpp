@@ -7,6 +7,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -15,6 +16,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QSaveFile>
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QTableWidget>
@@ -78,10 +80,20 @@ SettingsDialog::SettingsDialog(const PluginSettings &settings, QWidget *parent) 
 	general->addRow(refreshOnStartup);
 	layout->addLayout(general);
 
+	// Export sits on its own at the left, away from OK/Cancel.
+	auto *bottom = new QHBoxLayout();
+	auto *exportButton = new QPushButton(T("Export.Button"), this);
+	exportButton->setAutoDefault(false);
+	exportButton->setToolTip(T("Export.Tip"));
+	connect(exportButton, &QPushButton::clicked, this, &SettingsDialog::exportKeys);
+	bottom->addWidget(exportButton);
+	bottom->addStretch();
+
 	auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
 	connect(buttons, &QDialogButtonBox::accepted, this, &SettingsDialog::accept);
 	connect(buttons, &QDialogButtonBox::rejected, this, &SettingsDialog::reject);
-	layout->addWidget(buttons);
+	bottom->addWidget(buttons);
+	layout->addLayout(bottom);
 }
 
 QWidget *SettingsDialog::buildManualPage(const StreamKeyList &entries)
@@ -254,6 +266,45 @@ QWidget *SettingsDialog::buildHttpPage()
 	layout->addLayout(form);
 	layout->addStretch();
 	return page;
+}
+
+void SettingsDialog::exportKeys()
+{
+	// The Manual page exports the table as shown (unsaved edits included).
+	// Other pages export the list the dock currently has loaded, which only
+	// belongs to that page if it is the saved provider.
+	const auto shown = static_cast<ProviderType>(providerCombo->currentIndex());
+	StreamKeyList list;
+	if (shown == ProviderType::Manual) {
+		list = manualEntries();
+	} else if (shown == initial.provider) {
+		list = PluginState::get().entries;
+	} else {
+		QMessageBox::information(this, windowTitle(), T("Export.NotLoaded"));
+		return;
+	}
+	if (list.empty()) {
+		QMessageBox::information(this, windowTitle(), T("Export.Empty"));
+		return;
+	}
+
+	QString path = QFileDialog::getSaveFileName(this, T("Export.Title"), QDir::home().filePath("stream-keys.json"),
+						    "JSON (*.json);;All files (*)");
+	if (path.isEmpty())
+		return;
+
+	QSaveFile file(path);
+	bool ok = file.open(QIODevice::WriteOnly) && file.write(writeProviderJson(list)) >= 0 && file.commit();
+	if (!ok) {
+		QMessageBox::warning(this, windowTitle(), T("Export.Failed").arg(path, file.errorString()));
+		return;
+	}
+#ifndef _WIN32
+	// The file holds stream keys in plain text: keep it private, like config.json.
+	QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+#endif
+	blog(LOG_INFO, "[streamkeyswitch] Exported %d key(s) to a JSON file", (int)list.size());
+	QMessageBox::information(this, windowTitle(), T("Export.Done").arg(list.size()).arg(path));
 }
 
 PluginSettings SettingsDialog::settings() const

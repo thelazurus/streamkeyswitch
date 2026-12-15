@@ -27,6 +27,7 @@ private:
 	QWidget *buildHttpPage();
 	void addRow(const StreamKeyEntry &entry);
 	StreamKeyList manualEntries() const;
+	void exportKeys();
 
 	PluginSettings initial;
 

@@ -38,6 +38,9 @@ stream key) to one picked from a list. The list comes from a **provider**:
 - The switch is saved to the current profile's `service.json`, the same as changing it in
   *Settings → Stream*.
 - The last fetched list is cached, so the dock is populated even before the first refresh finishes.
+- **Export** (*Export…* in the settings dialog) saves your keys to a JSON file in the
+  [provider format](#provider-json-format), ready for the JSON file provider. Use it to back up
+  a manual list, move it to a file, or keep a snapshot of what an HTTP endpoint returned.
 
 ## Provider JSON format
 
@@ -127,6 +130,10 @@ version has to match `version` in `buildspec.json`.
 3. Click **OK**. The list refreshes.
 4. Pick a destination and click **Apply** (while not streaming), or bind hotkeys in *Settings → Hotkeys*.
 
+To export, open the settings and click **Export…**. On the *Manual list* page it saves the
+table as shown, including edits you haven't confirmed with OK yet. On the *JSON file* and
+*HTTP(S) endpoint* pages it saves the list the dock currently has loaded from that provider.
+
 ## Where data is stored
 
 Plugin settings, the cached key list and hotkey bindings are kept in OBS's plugin config
@@ -134,6 +141,9 @@ folder, e.g. `~/.config/obs-studio/plugin_config/streamkeyswitch/config.json`. L
 own `service.json`, this file stores stream keys and the HTTP auth header **in plain
 text**. On Linux and macOS the plugin makes the folder and file readable only by your
 user account. On Windows the per-user AppData folder is already private.
+
+Exported files hold the keys in plain text too. On Linux and macOS they are created readable
+only by your user account. Wherever you save them, keep them private.
 
 ## License
 
