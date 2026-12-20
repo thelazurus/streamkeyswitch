@@ -65,7 +65,7 @@ with a `keys` array (`entries` and `destinations` also work).
 | `key` | yes | The stream key. Aliases: `stream_key`, `streamKey`. |
 | `name` | no | Display name. Alias: `label`. Defaults to `Key N`. |
 | `service` | no | The name of a built-in OBS service, exactly as shown in *Settings → Stream* (e.g. `Twitch`, `YouTube - RTMPS`). Omit it or use `Custom` for a custom server. |
-| `server` | custom: yes | For custom servers, the full `rtmp://` or `rtmps://` URL. For built-in services, the server entry; it defaults to `auto`. Aliases: `url`, `rtmp_url`. |
+| `server` | custom: yes | For custom servers, the full `rtmp://` or `rtmps://` URL. For built-in services, a server URL or name from that service's list in *Settings → Stream*. Leave it empty (or use `auto`) for the service's default server, the one *Settings → Stream* picks. Aliases: `url`, `rtmp_url`. |
 | `id` | no | A stable identifier. Defaults to `name`. Duplicate ids get a `#2`, `#3`… suffix. |
 | `use_auth`, `username`, `password` | no | RTMP authentication for custom servers. |
 

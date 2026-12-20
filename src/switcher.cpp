@@ -50,7 +50,9 @@ bool Switcher::applyNow(const StreamKeyEntry &entry, QString &error)
 		}
 	} else {
 		obs_data_set_string(settings, "service", entry.service.c_str());
-		obs_data_set_string(settings, "server", entry.server.empty() ? "auto" : entry.server.c_str());
+		const QString server = resolveServiceServer(QString::fromStdString(entry.service),
+							    QString::fromStdString(entry.server));
+		obs_data_set_string(settings, "server", server.toUtf8().constData());
 	}
 	obs_data_set_string(settings, "key", entry.key.c_str());
 

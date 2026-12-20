@@ -8,7 +8,8 @@
 // If `service` is empty or "Custom", the entry is applied as a custom RTMP
 // server (rtmp_custom) using `server` as the URL. Otherwise it is applied as
 // one of OBS's built-in services (rtmp_common), e.g. "Twitch" or "YouTube - RTMPS",
-// and `server` is the server entry for that service ("auto" if left empty).
+// and `server` is the server for that service: a URL or name from OBS's list,
+// or empty/"auto" for the service's default (see resolveServiceServer).
 struct StreamKeyEntry {
 	std::string id; // stable identifier, provider-supplied or derived
 	std::string name;
